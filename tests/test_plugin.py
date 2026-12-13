@@ -65,7 +65,7 @@ async def settle():
 def test_the_schema_declares_what_home_assistant_gets():
     assert SCHEMA["properties"]["stream_url"]["format"] == "lan-url"
     assert SCHEMA["properties"]["token"]["format"] == "password"
-    assert {name for name, e in SCHEMA["exposes"].items() if e.get("control")} == {"show", "hide", "text"}
+    assert {name for name, e in SCHEMA["exposes"].items() if e.get("control")} == {"show", "hide", "door_opened", "text"}
 
 
 @pytest.mark.asyncio
@@ -198,6 +198,71 @@ async def test_the_preview_shows_the_ringing_card_and_never_plays():
     assert module.windows == [] and (await module.render())["state"] == "starting"
 
 
+class Bus:
+    def __init__(self):
+        self.subscribed = {}
+
+    def subscribe(self, event, callback):
+        self.subscribed[event] = callback
+
+
+@pytest.mark.asyncio
+async def test_the_door_opening_ends_the_ring_after_the_chosen_seconds(monkeypatch):
+    now = [1000.0]
+    monkeypatch.setattr(plugin.time, "monotonic", lambda: now[0])
+    module = make(after_door_seconds=20)
+    await module.show()
+    await module.on_control("door_opened", None)
+    assert module.ringing_until == 1020
+    now[0] += 21
+    assert not module.ringing()
+
+
+@pytest.mark.asyncio
+async def test_the_door_never_makes_a_ring_longer_and_does_nothing_without_one(monkeypatch):
+    monkeypatch.setattr(plugin.time, "monotonic", lambda: 0.0)
+    module = make(seconds=10, after_door_seconds=60)
+    await module.door_opened()
+    assert not module.ringing()  # nobody rang: nothing
+    await module.show()
+    await module.door_opened()
+    assert module.ringing_until == 10
+
+
+@pytest.mark.asyncio
+async def test_zero_seconds_hides_it_when_the_door_opens():
+    module = make(after_door_seconds=0)
+    await module.on_shown(True)
+    await module.show()
+    await settle()
+    await module.door_opened()
+    assert not module.ringing() and module.task is None
+    module.expose.assert_any_await("showing", False)
+
+
+@pytest.mark.asyncio
+async def test_the_door_sensor_from_the_home_assistant_module_counts_only_when_it_opens(monkeypatch):
+    monkeypatch.setattr(plugin.time, "monotonic", lambda: 0.0)
+    bus = Bus()
+    module = make(door_sensor="binary_sensor.front_door", after_door_seconds=15, event_bus=bus)
+    on_state = bus.subscribed["mirrordash_homeassistant.binary_sensor.front_door"]
+    await module.show()
+    await on_state({"state": "on", "name": "Front door", "kind": "door"})  # first word: open already, not a change
+    assert module.ringing_until == 300
+    await on_state({"state": "off"})
+    await on_state({"state": "unavailable"})  # says nothing about the door
+    await on_state({"state": "on"})
+    assert module.ringing_until == 15
+    await on_state({"state": "on"})  # the same state again, at the next update
+    assert module.ringing_until == 15
+
+
+def test_no_door_sensor_no_subscription():
+    bus = Bus()
+    make(event_bus=bus)
+    assert bus.subscribed == {}
+
+
 def client(module):
     app = FastAPI()
     app.include_router(module.router)
@@ -214,6 +279,9 @@ def test_the_address_needs_the_token():
     assert module.ringing()
     assert http.post("/text", params={"t": "Mail carrier"}, headers={"X-Token": "s3cret"}).status_code == 200
     assert module.text == "Mail carrier"
+    assert http.get("/door", params={"token": "wrong"}).status_code == 403
+    assert http.get("/door", params={"token": "s3cret"}).status_code == 200
+    assert module.ringing()  # still: the default is 30 seconds after the door
     assert http.get("/hide", params={"token": "s3cret"}).status_code == 200
     assert not module.ringing()
 

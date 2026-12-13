@@ -41,7 +41,7 @@ doesn't follow a card that other cards push around. A wide card (50 % or more) g
 ### 3. Home Assistant rings it
 
 **With MQTT** (Admin → Settings → MQTT, then share the module and allow its controls): Home Assistant gets a
-device *MirrorDash Doorbell* with the buttons **Show camera** and **Hide camera**, the text **Text above the
+device *MirrorDash Doorbell* with the buttons **Show camera**, **Hide camera** and **Door opened**, the text **Text above the
 picture** and **Showing**. In your doorbell automation:
 
 ```yaml
@@ -71,6 +71,10 @@ rest_command:
     url: "http://mirrordash.local/api/modules/mirrordash-doorbell/text?t={{ text | urlencode }}"
     headers:
       X-Token: !secret mirror_doorbell_token
+  mirror_doorbell_door:
+    url: "http://mirrordash.local/api/modules/mirrordash-doorbell/door"
+    headers:
+      X-Token: !secret mirror_doorbell_token
   mirror_doorbell_hide:
     url: "http://mirrordash.local/api/modules/mirrordash-doorbell/hide"
     headers:
@@ -82,6 +86,18 @@ The address takes the token as the header `X-Token` (or `?token=`), `/show` an o
 set, it never does anything. A second copy of the module has its own address (`mirrordash-doorbell-2`).
 
 A text is shown only while it rings, so send it after **Show**. It goes when the ring ends.
+
+### When the door opens
+
+The picture can go a while after someone opens the door (**Hide After the Door Opens**, 30 s by default, 0 for
+at once). It never makes a ring longer, and does nothing when nobody rang. Three ways to tell the module:
+
+- **Door Sensor**: the entity ID of the door's sensor (`binary_sensor.front_door`). It needs the Home Assistant
+  module on the mirror with that entity and *Share with Other Modules* on. That module checks every Update
+  Interval (30 s by default), so the card can go up to that much later, and a door opened and closed in between
+  is missed. Only a change from closed to open counts.
+- **Door opened** (MQTT): a Home Assistant automation on the door sensor presses this button. Instant.
+- **`/door`** on the module's address, with the token, as above. Instant.
 
 ### The screen
 
@@ -96,6 +112,8 @@ card waits and the picture starts as soon as the screen comes on: turn the scree
 | Camera Stream | | An http MP4 address on your home network |
 | Show For | 300 s | How long a ring shows the picture (5–600 s) |
 | Text Under the Picture | 🔔 Någon ringer på dörren | Empty: none |
+| Door Sensor | | A Home Assistant entity; when it opens during a ring, the picture goes |
+| Hide After the Door Opens | 30 s | 0: at once |
 | Access Token | | For the module's own address; empty turns it off |
 
 ## From MagicMirror

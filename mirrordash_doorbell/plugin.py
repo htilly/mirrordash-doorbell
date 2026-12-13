@@ -12,6 +12,7 @@ MAX_SECONDS = 600  # the longest a ring may keep the picture up, whatever the ca
 TEXT_LIMIT = 300  # characters of the text above the picture (Home Assistant's own text entity holds 255)
 RETRY = (2, 5, 10, 30)  # seconds before a stream that ended or failed is started again
 CARD_FIRST = 1  # seconds the card gets on the page before the mirror asks where its picture goes
+OPEN_STATES = {"on", "open", "true", "unlocked"}  # a door sensor's states for open, as Home Assistant has them
 
 
 class DoorbellModule:
@@ -31,6 +32,9 @@ class DoorbellModule:
         self.seconds = clamp(config["seconds"])
         self.title = config["title"]
         self.token = config["token"]
+        self.door_sensor = (config.get("door_sensor") or "").strip()
+        self.after_door = max(0, int(config["after_door_seconds"]))
+        self.door_open = None  # the sensor's last state: True open, False closed, None not heard yet
 
         self.ringing_until = 0.0  # time.monotonic() when the picture goes away; 0: not ringing
         self.text = ""  # the line above the picture (an AI's description), until the ring ends
@@ -42,6 +46,12 @@ class DoorbellModule:
         self.router.add_api_route("/show", self.on_show, methods=["GET", "POST"])
         self.router.add_api_route("/hide", self.on_hide, methods=["GET", "POST"])
         self.router.add_api_route("/text", self.on_text, methods=["GET", "POST"])
+        self.router.add_api_route("/door", self.on_door, methods=["GET", "POST"])
+
+        # The door sensor, as the Home Assistant module shares it ("Share with Other Modules" on that entity)
+        event_bus = config.get("event_bus")
+        if event_bus and self.door_sensor:
+            event_bus.subscribe(f"mirrordash_homeassistant.{self.door_sensor}", self.on_door_state)
 
     # ── The card ──
     async def run_loop(self, broadcast_func):
@@ -96,6 +106,28 @@ class DoorbellModule:
         await self.stop()
         await self.share("showing", False)
         self.changed.set()
+
+    async def door_opened(self):
+        """Someone opened the door: the card goes the Hide After the Door Opens setting later (at once with 0),
+        unless the ring ends sooner. Nothing when nobody rings."""
+        if not self.ringing():
+            return
+        if self.after_door == 0:
+            await self.hide()
+            return
+        self.ringing_until = min(self.ringing_until, time.monotonic() + self.after_door)
+        self.changed.set()
+
+    async def on_door_state(self, data):
+        """The Home Assistant module's event for the door sensor, sent at every update of it (the same state
+        again and again): only a change from closed to open counts, so a door left open doesn't end every ring."""
+        state = str((data or {}).get("state", "")).lower() if isinstance(data, dict) else ""
+        if state in ("unavailable", "unknown", ""):
+            return
+        is_open = state in OPEN_STATES
+        was_open, self.door_open = self.door_open, is_open
+        if is_open and was_open is False:
+            await self.door_opened()
 
     def set_text(self, text) -> None:
         """The line above the picture, while it rings (a text without a ring is dropped, as the original did)."""
@@ -166,11 +198,13 @@ class DoorbellModule:
             await self.show()
         elif name == "hide":
             await self.hide()
+        elif name == "door_opened":
+            await self.door_opened()
         elif name == "text":
             self.set_text(value)
             await self.share("text", self.text)
 
-    # ── The module's own address ── <api_path>/show?seconds=N, /text?t=..., /hide, with the Token setting
+    # ── The module's own address ── <api_path>/show?seconds=N, /text?t=..., /hide, /door, with the Token setting
     def check(self, token: str, x_token: str) -> None:
         """Anyone on the home network can call these, so without the right token they do nothing (and with no
         token set, never). The token as ?token= or the header X-Token."""
@@ -194,6 +228,12 @@ class DoorbellModule:
         self.check(token, x_token)
         self.set_text(t)
         await self.share("text", self.text)
+        return {"ok": True}
+
+
+    async def on_door(self, token: str = Query(default=""), x_token: str = Header(default="")):
+        self.check(token, x_token)
+        await self.door_opened()
         return {"ok": True}
 
 

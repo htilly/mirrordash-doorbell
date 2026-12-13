@@ -30,6 +30,24 @@
       "title": "Text Under the Picture",
       "description": "Empty: none."
     },
+    "door_sensor": {
+      "type": "string",
+      "default": "",
+      "pattern": "^$|^[a-z_]+\\.[a-z0-9_]+$",
+      "pattern_message": "An entity ID, such as binary_sensor.front_door",
+      "title": "Door Sensor",
+      "description": "A Home Assistant entity, such as binary_sensor.front_door. When it opens during a ring, the picture goes. Needs the Home Assistant module with this entity and Share with Other Modules on. Empty: none.",
+      "help": "The Home Assistant module checks the entity at its own Update Interval (30 s by default), so a door that opens and closes again in between can be missed, and the card can go up to that much later. For a quick reaction, let a Home Assistant automation press the Door opened button (MQTT) or call the module's /door address instead; both work without this setting."
+    },
+    "after_door_seconds": {
+      "type": "integer",
+      "default": 30,
+      "minimum": 0,
+      "maximum": 600,
+      "unit": "s",
+      "title": "Hide After the Door Opens",
+      "description": "How long the picture stays after the door opens during a ring. 0: it goes at once."
+    },
     "token": {
       "type": "string",
       "format": "password",
@@ -39,9 +57,30 @@
     }
   },
   "exposes": {
-    "show": {"type": "button", "title": "Show camera", "control": true},
-    "hide": {"type": "button", "title": "Hide camera", "control": true},
-    "text": {"type": "text", "title": "Text above the picture", "maxLength": 255, "control": true},
-    "showing": {"type": "binary_sensor", "title": "Showing"}
+    "show": {
+      "type": "button",
+      "title": "Show camera",
+      "control": true
+    },
+    "hide": {
+      "type": "button",
+      "title": "Hide camera",
+      "control": true
+    },
+    "door_opened": {
+      "type": "button",
+      "title": "Door opened",
+      "control": true
+    },
+    "text": {
+      "type": "text",
+      "title": "Text above the picture",
+      "maxLength": 255,
+      "control": true
+    },
+    "showing": {
+      "type": "binary_sensor",
+      "title": "Showing"
+    }
   }
 }

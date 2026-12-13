@@ -1,0 +1,36 @@
+[project]
+name = "mirrordash-doorbell"
+version = "0.1.0"
+description = "A doorbell camera's live picture on the mirror when someone rings"
+requires-python = ">=3.14"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [
+    { name = "Henrik Tilly" }
+]
+# The mirror provides the rest (rendering, fetch_json/fetch, translations, fastapi); add only what else
+# plugin.py imports
+dependencies = []
+
+[project.entry-points."mirrordash.modules"]
+mirrordash_doorbell = "mirrordash_doorbell.plugin:DoorbellModule"
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0",
+    "pytest-asyncio>=0.23",
+    "fastapi>=0.115",  # the mirror's, for the tests of the module's own address
+    "httpx2",  # fastapi's TestClient
+    "jinja2==3.1.6",  # the template tests render widget.html as the mirror does
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["mirrordash_doorbell"]
+
+[tool.pytest.ini_options]
+asyncio_default_fixture_loop_scope = "function"
+pythonpath = ["."]

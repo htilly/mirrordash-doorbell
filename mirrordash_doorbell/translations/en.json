@@ -1,0 +1,6 @@
+{
+  "title": "Doorbell",
+  "starting": "Connecting to the camera…",
+  "failed": "The camera doesn't answer. Trying again.",
+  "no_stream": "No camera stream is set. Add one in the module's settings."
+}

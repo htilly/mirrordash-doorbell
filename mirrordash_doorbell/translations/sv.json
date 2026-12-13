@@ -1,0 +1,6 @@
+{
+  "title": "Dörrklocka",
+  "starting": "Ansluter till kameran…",
+  "failed": "Kameran svarar inte. Försöker igen.",
+  "no_stream": "Ingen kameraström är vald. Lägg till en i modulens inställningar."
+}

@@ -1,0 +1,47 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Doorbell",
+  "description": "A doorbell camera's live picture on the mirror when someone rings",
+  "requires_mirrordash": "0.21",
+  "preferred_width": "50rem",
+  "help": "Nothing shows until someone rings. Give this module a screen position of its own (for example middle center): the picture stays where the card was when it started, so it doesn't follow a card that other cards push around.",
+  "type": "object",
+  "properties": {
+    "stream_url": {
+      "type": "string",
+      "format": "lan-url",
+      "default": "http://camera.local:1984/api/stream.mp4?src=doorbell",
+      "title": "Camera Stream",
+      "description": "An http address of the camera's live picture as MP4, such as go2rtc's /api/stream.mp4 (also inside Frigate). H.264, 720p or less plays best."
+    },
+    "seconds": {
+      "type": "integer",
+      "default": 300,
+      "minimum": 5,
+      "maximum": 600,
+      "unit": "s",
+      "title": "Show For",
+      "description": "How long the picture stays after a ring, unless the ring says otherwise or it is hidden."
+    },
+    "title": {
+      "type": "string",
+      "default": "🔔 Någon ringer på dörren",
+      "maxLength": 80,
+      "title": "Text Under the Picture",
+      "description": "Empty: none."
+    },
+    "token": {
+      "type": "string",
+      "format": "password",
+      "default": "",
+      "title": "Access Token",
+      "description": "For the module's own address (see its README): a ring from Home Assistant without MQTT. Empty: the address does nothing."
+    }
+  },
+  "exposes": {
+    "show": {"type": "button", "title": "Show camera", "control": true},
+    "hide": {"type": "button", "title": "Hide camera", "control": true},
+    "text": {"type": "text", "title": "Text above the picture", "maxLength": 255, "control": true},
+    "showing": {"type": "binary_sensor", "title": "Showing"}
+  }
+}

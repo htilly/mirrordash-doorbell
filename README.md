@@ -21,15 +21,17 @@ go2rtc but keeps its port 1984 closed, so open it in Frigate's config:
 go2rtc:
   api:
     listen: ":1984"
-    allow_paths:            # only what the mirror needs; without this the whole go2rtc API is open
-      - /api/stream.mp4
-      - /api/streams
+    allow_paths:            # without this the whole go2rtc API is open on your network
+      - /api/stream.mp4     # what the mirror plays
+      - /api/streams        # Frigate's go2rtc healthcheck: without it Frigate restarts go2rtc every minute
   streams:
     doorbell_mirror:        # 720p H.264 plays smoothly on a Raspberry Pi
       - ffmpeg:doorbell#video=h264#height=720
 ```
 
-and publish the port in Frigate's `docker-compose.yml` (`- "1984:1984"`). Then open
+and publish the port in Frigate's `docker-compose.yml` (`- "1984:1984"`). `/api/streams` lists your
+cameras' source addresses, keys included, to anyone on the home network; Frigate's own port 5000 shows the
+same list at `/api/go2rtc/streams` unless its login is on. Then open
 `http://<frigate>:1984/api/stream.mp4?src=doorbell_mirror` in a browser: it should play.
 
 ### 2. The module

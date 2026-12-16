@@ -1,6 +1,6 @@
 [project]
 name = "mirrordash-doorbell"
-version = "0.1.0"
+version = "0.2.0"
 description = "A doorbell camera's live picture on the mirror when someone rings"
 requires-python = ">=3.14"
 license = "MIT"

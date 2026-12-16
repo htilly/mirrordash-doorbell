@@ -8,11 +8,24 @@
         display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.5rem;
         border: 1px solid var(--color-dimmed-charcoal); color: var(--color-standard-gray);
     }
+    .db__screen--4-3 { aspect-ratio: 4 / 3; }
     .db__title { font-size: 1.75rem; font-weight: 500; color: var(--color-high-contrast); text-align: center; }
+    .db__title svg { width: 1em; height: 1em; vertical-align: -0.125em; margin-right: 0.35em; }
     @container (max-width: 24rem) { .db__text { font-size: 1rem; } .db__title { font-size: 1.125rem; } }
+    /* In the Foreground layer (the mirror sets --md-layer-size there): a panel over the other cards, black so that
+       none shows through, below the middle on a tall screen, where the face is. The text comes after the picture
+       has started, and its window doesn't follow the card: it sits on top of the panel instead of pushing it. */
+    @container style(--md-layer-size: 100%) {
+        .db-place { height: 100%; display: grid; justify-items: center; align-content: center; }
+        .db { position: relative; box-sizing: border-box; width: min(100%, 50rem); padding: 1rem; background: #000; }
+        .db--4-3 { width: min(100%, 38rem); }
+        .db__text { position: absolute; left: 0; right: 0; bottom: 100%; padding: 1rem 1rem 0; background: #000; }
+        @media (orientation: portrait) { .db-place { align-content: start; padding-top: 47vh; box-sizing: border-box; } }
+    }
 </style>
 
-<div class="db">
+<div class="db-place">
+<div class="db{% if picture_shape == "4:3" %} db--4-3{% endif %}">
     {% if show_header %}
     <h2 class="module-header">{{ heading or translations.get("title", "Doorbell") }}</h2>
     {% endif %}
@@ -20,7 +33,7 @@
     <div class="module-message"><i data-lucide="video-off"></i><span>{{ translations.get("no_stream", "No camera stream is set. Add one in the module's settings.") }}</span></div>
     {% else %}
     {% if text %}<div class="db__text">{{ text }}</div>{% endif %}
-    <div class="db__screen" data-video-window>
+    <div class="db__screen{% if picture_shape == "4:3" %} db__screen--4-3{% endif %}" data-video-window>
         {% if state == "starting" %}
         <i data-lucide="bell-ring"></i>
         <span>{{ translations.get("starting", "Connecting to the camera…") }}</span>
@@ -29,6 +42,7 @@
         <span>{{ translations.get("failed", "The camera doesn't answer. Trying again.") }}</span>
         {% endif %}
     </div>
-    {% if title %}<div class="db__title">{{ title }}</div>{% endif %}
+    {% if title %}<div class="db__title"><i data-lucide="bell-ring"></i>{{ title }}</div>{% endif %}
     {% endif %}
+</div>
 </div>

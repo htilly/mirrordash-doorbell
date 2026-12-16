@@ -36,9 +36,11 @@ same list at `/api/go2rtc/streams` unless its login is on. Then open
 
 ### 2. The module
 
-Add **Doorbell** on the mirror and set **Camera Stream** to that address. Give the module a screen position
-of its own (for example *middle center*): the picture stays where the card was when it started, so it
-doesn't follow a card that other cards push around. A wide card (50 % or more) gives the best picture.
+Add **Doorbell** on the mirror and set **Camera Stream** to that address. Put the module in the
+*Foreground* position: the picture then shows over the other cards, on black, and nothing covers it. In any other
+position, give it one of its own: the picture stays where the card was when it started, so it doesn't follow
+a card that other cards push around, and a wide card (50 % or more) gives the best picture. Set **Picture
+Shape** to the camera's, so the card is no wider than the picture.
 
 ### 3. Home Assistant rings it
 
@@ -113,7 +115,8 @@ card waits and the picture starts as soon as the screen comes on: turn the scree
 |---|---|---|
 | Camera Stream | | An http MP4 address on your home network |
 | Show For | 300 s | How long a ring shows the picture (5–600 s) |
-| Text Under the Picture | 🔔 Någon ringer på dörren | Empty: none |
+| Text Under the Picture | Någon ringer på dörren | After a bell. Empty: none |
+| Picture Shape | Wide (16:9) | Or squarer (4:3): the camera's own shape |
 | Door Sensor | | A Home Assistant entity; when it opens during a ring, the picture goes |
 | Hide After the Door Opens | 30 s | 0: at once |
 | Access Token | | For the module's own address; empty turns it off |

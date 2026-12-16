@@ -30,7 +30,8 @@ class DoorbellModule:
         self.preview = config.get("preview", False)  # the admin page's preview: shows the card, never plays
         self.stream_url = (config.get("stream_url") or "").strip()
         self.seconds = clamp(config["seconds"])
-        self.title = config["title"]
+        self.title = config["title"].removeprefix("🔔").strip()  # the card draws the bell: the mirror has no emoji font
+        self.picture_shape = config["picture_shape"]
         self.token = config["token"]
         self.door_sensor = (config.get("door_sensor") or "").strip()
         self.after_door = max(0, int(config["after_door_seconds"]))
@@ -82,7 +83,7 @@ class DoorbellModule:
         else:
             state = "starting" if self.preview else self.state
         return self.render_template("widget.html", state=state, title=self.title, text=self.text,
-                                    preview=self.preview)
+                                    picture_shape=self.picture_shape, preview=self.preview)
 
     def ringing(self) -> bool:
         return self.ringing_until > time.monotonic()

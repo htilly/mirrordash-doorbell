@@ -85,7 +85,7 @@ async def test_a_ring_plays_the_stream_in_the_card_without_sound():
     options, _ = module.windows[0]
     assert options == {"url": STREAM, "output": "hdmi", "volume": 0.0, "fullscreen": False}
     shown = await module.render()
-    assert shown["state"] == "playing" and shown["title"] == "🔔 Någon ringer på dörren"
+    assert shown["state"] == "playing" and shown["title"] == "Någon ringer på dörren"
     module.expose.assert_any_await("showing", True)
     await module.hide()
 
@@ -306,6 +306,17 @@ def test_the_card_has_the_picture_window_and_the_texts():
     assert "Kameran svarar inte" in render(state="failed", title="x", text="")
     missing = render(state="no_stream", title="x", text="")
     assert "data-video-window" not in missing and "Ingen kameraström" in missing
+
+
+def test_the_bell_is_drawn_and_not_an_emoji():
+    assert make(title="🔔 Någon ringer").title == "Någon ringer"  # saved when the default had the emoji
+    assert "🔔" not in SCHEMA["properties"]["title"]["default"]
+    assert 'data-lucide="bell-ring"' in render(state="playing", title="Någon ringer", text="")
+
+
+def test_the_picture_has_the_cameras_shape():
+    assert 'class="db__screen db__screen--4-3"' in render(state="playing", title="", text="", picture_shape="4:3")
+    assert 'class="db__screen"' in render(state="playing", title="", text="", picture_shape="16:9")
 
 
 def test_the_text_is_escaped():

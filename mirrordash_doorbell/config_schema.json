@@ -4,7 +4,7 @@
   "description": "A doorbell camera's live picture on the mirror when someone rings",
   "requires_mirrordash": "0.21",
   "preferred_width": "50rem",
-  "help": "Nothing shows until someone rings. Give this module a screen position of its own (for example middle center): the picture stays where the card was when it started, so it doesn't follow a card that other cards push around.",
+  "help": "Nothing shows until someone rings. Put it in the Foreground position: it then shows over the other cards. In any other position, give it one of its own: the picture stays where the card was when it started, so it doesn't follow a card that other cards push around.",
   "type": "object",
   "properties": {
     "stream_url": {
@@ -21,14 +21,22 @@
       "maximum": 600,
       "unit": "s",
       "title": "Show For",
-      "description": "How long the picture stays after a ring, unless the ring says otherwise or it is hidden."
+      "description": "The card is hidden until Home Assistant says that someone rings. This is how long it then stays, unless the ring says otherwise."
     },
     "title": {
       "type": "string",
-      "default": "🔔 Någon ringer på dörren",
+      "default": "Någon ringer på dörren",
       "maxLength": 80,
       "title": "Text Under the Picture",
-      "description": "Empty: none."
+      "description": "Shown after a bell. Empty: none."
+    },
+    "picture_shape": {
+      "type": "string",
+      "default": "16:9",
+      "enum": ["16:9", "4:3"],
+      "enum_titles": ["Wide (16:9)", "Squarer (4:3)"],
+      "title": "Picture Shape",
+      "description": "The camera's own shape, so the card is no wider than its picture."
     },
     "door_sensor": {
       "type": "string",
